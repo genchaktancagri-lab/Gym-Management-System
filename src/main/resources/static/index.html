@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PulseFit Pro — Modern Spor Salonu Yönetim Sistemi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2026121402">
+</head>
+<body>
+    <!-- ==================== AUTH / LOGIN SCREEN ==================== -->
+    <div id="authScreen" class="auth-screen">
+        <div class="auth-container">
+            <div class="auth-brand">
+                <div class="brand-logo auth-logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6.5 6.5h11M6.5 17.5h11"/>
+                        <path d="M3 10v4M21 10v4M6 7v10M18 7v10M9 12h6"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-title">PulseFit <em>Pro</em></h1>
+                    <p class="auth-tagline">Spor Salonu Yönetim, Antrenör ve Üye Portalı</p>
+                </div>
+            </div>
+
+            <!-- DB status warning on login screen if disconnected -->
+            <div id="authDbWarning" class="error-callout hidden" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <span id="authDbWarningText">MySQL bağlantısı kurulamadı.</span>
+                <button type="button" class="btn btn-accent btn-xs" onclick="openDbModal()">Ayarları Aç</button>
+            </div>
+
+            <!-- Role Tabs -->
+            <div class="auth-role-tabs" id="authRoleTabs">
+                <button type="button" class="auth-role-tab active" data-role="ADMIN" onclick="selectAuthRole('ADMIN')">
+                    <span class="role-emoji">🛡️</span>
+                    <strong>Yönetici</strong>
+                    <small>Tam Kontrol</small>
+                </button>
+                <button type="button" class="auth-role-tab" data-role="TRAINER" onclick="selectAuthRole('TRAINER')">
+                    <span class="role-emoji">🏅</span>
+                    <strong>Antrenör</strong>
+                    <small>Sporcu Takibi</small>
+                </button>
+                <button type="button" class="auth-role-tab" data-role="MEMBER" onclick="selectAuthRole('MEMBER')">
+                    <span class="role-emoji">🏋️</span>
+                    <strong>Üye</strong>
+                    <small>Program & Süre</small>
+                </button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="auth-card" onsubmit="submitLogin(event)">
+                <div class="auth-card-head">
+                    <h2 id="authCardTitle">Yönetici Girişi</h2>
+                    <p id="authCardDesc">Salon yönetimi, üye ve antrenör işlemleri için giriş yapın.</p>
+                </div>
+
+                <div class="form-group">
+                    <label id="authIdentifierLabel" for="authIdentifier">Kullanıcı Adı</label>
+                    <input type="text" id="authIdentifier" required placeholder="admin" autocomplete="username">
+                </div>
+
+                <div class="form-group" style="margin-top:12px;">
+                    <label for="authPassword">Şifre</label>
+                    <div class="password-field">
+                        <input type="password" id="authPassword" required placeholder="Şifrenizi girin" autocomplete="current-password">
+                        <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility('authPassword')">Göster</button>
+                    </div>
+                </div>
+
+                <div id="authHintBox" class="auth-hint-box">
+                    <span>Varsayılan Yönetici:</span>
+                    <button type="button" class="hint-fill-btn" onclick="fillDemoLogin('ADMIN')">admin / admin123 (Doldur)</button>
+                </div>
+
+                <button type="submit" id="authSubmitBtn" class="btn btn-primary auth-submit-btn">Giriş Yap</button>
+
+                <div id="memberRegisterCta" class="auth-register-cta hidden">
+                    <span>Henüz üye değil misiniz?</span>
+                    <button type="button" class="link-btn" onclick="openSelfRegisterModal()">Hemen Kayıt Ol & Programa Başla →</button>
+                </div>
+            </form>
+        </div>
+        <footer class="app-footer auth-footer">© 2026-2027 Tüm telif hakları saklıdır.</footer>
+    </div>
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+    <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+    <div id="appShell" class="app-shell hidden">
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6.5 6.5h11M6.5 17.5h11"/>
+                        <path d="M3 10v4M21 10v4M6 7v10M18 7v10M9 12h6"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-title">PulseFit <em>Pro</em></span>
+                    <span id="sidebarRoleLabel" class="brand-subtitle">Yönetici Paneli</span>
+                </div>
+            </div>
+
+            <!-- ADMIN MENU -->
+            <nav id="nav-ADMIN" class="sidebar-nav role-nav">
+                <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+                        <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+                        <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+                    </svg>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-item" data-view="members" onclick="switchView('members')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>Üyeler</span>
+                    <span id="navMemberCount" class="nav-badge">0</span>
+                </button>
+                <button class="nav-item" data-view="trainers" onclick="switchView('trainers')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+                    </svg>
+                    <span>Antrenörler</span>
+                    <span id="navTrainerCount" class="nav-badge">0</span>
+                </button>
+                <button class="nav-item" data-view="payments" onclick="switchView('payments')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="5" width="20" height="14" rx="2"/>
+                        <path d="M2 10h20"/>
+                        <path d="M6 15h4"/>
+                    </svg>
+                    <span>Ödemeler / Kasa</span>
+                    <span id="navPaymentCount" class="nav-badge">0</span>
+                </button>
+                <button class="nav-item" data-view="login-logs" onclick="switchView('login-logs')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                        <polyline points="10 17 15 12 10 7"/>
+                        <line x1="15" y1="12" x2="3" y2="12"/>
+                    </svg>
+                    <span>Giriş Logları</span>
+                    <span id="navLoginLogCount" class="nav-badge">0</span>
+                </button>
+                <button class="nav-item" data-view="programs" onclick="switchView('programs')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                        <rect x="9" y="3" width="6" height="4" rx="1"/>
+                        <path d="M9 12h6M9 16h4"/>
+                    </svg>
+                    <span>Program Şablonları</span>
+                </button>
+                <button class="nav-item" data-view="database" onclick="switchView('database')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                        <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/>
+                        <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>
+                    </svg>
+                    <span>Veritabanı Ayarları</span>
+                </button>
+            </nav>
+
+            <!-- TRAINER MENU -->
+            <nav id="nav-TRAINER" class="sidebar-nav role-nav hidden">
+                <button class="nav-item active" data-view="trainer-dashboard" onclick="switchView('trainer-dashboard')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+                        <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+                        <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+                    </svg>
+                    <span>Antrenör Panelim</span>
+                </button>
+                <button class="nav-item" data-view="trainer-members" onclick="switchView('trainer-members')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>Sporcularım</span>
+                    <span id="navMyMembersCount" class="nav-badge">0</span>
+                </button>
+                <button class="nav-item" data-view="programs" onclick="switchView('programs')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                        <rect x="9" y="3" width="6" height="4" rx="1"/>
+                        <path d="M9 12h6M9 16h4"/>
+                    </svg>
+                    <span>Program Kütüphanesi</span>
+                </button>
+                <button class="nav-item" data-view="trainer-profile" onclick="switchView('trainer-profile')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M4 20a8 8 0 0 1 16 0"/>
+                    </svg>
+                    <span>Profilim & Şifre</span>
+                </button>
+            </nav>
+
+            <!-- MEMBER MENU -->
+            <nav id="nav-MEMBER" class="sidebar-nav role-nav hidden">
+                <button class="nav-item active" data-view="member-overview" onclick="switchView('member-overview')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                        <polyline points="9 22 9 12 15 12 15 22"/>
+                    </svg>
+                    <span>Üyelik Özetim</span>
+                </button>
+                <button class="nav-item" data-view="member-program" onclick="switchView('member-program')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                        <rect x="9" y="3" width="6" height="4" rx="1"/>
+                        <path d="M9 12h6M9 16h4"/>
+                    </svg>
+                    <span>Antrenman Programım</span>
+                </button>
+                <button class="nav-item" data-view="member-trainers" onclick="switchView('member-trainers')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>Antrenör Değiştir</span>
+                </button>
+                <button class="nav-item" data-view="member-profile" onclick="switchView('member-profile')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M4 20a8 8 0 0 1 16 0"/>
+                    </svg>
+                    <span>Ölçümlerim & Profil</span>
+                </button>
+                <button class="nav-item" data-view="member-campaigns" onclick="switchView('member-campaigns')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                        <line x1="7" y1="7" x2="7.01" y2="7"/>
+                    </svg>
+                    <span>Paketler & Kampanyalar</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="session-user-card">
+                    <div id="sessionAvatar" class="avatar male">AD</div>
+                    <div class="session-user-meta">
+                        <strong id="sessionUserName">Salon Yöneticisi</strong>
+                        <span id="sessionUserRole">Yönetici</span>
+                    </div>
+                    <button class="btn-icon danger" title="Çıkış Yap" onclick="logout()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <button id="dbStatusPill" class="db-status-pill checking" onclick="switchView('database')" style="margin-top:10px;">
+                    <span class="status-dot"></span>
+                    <div class="status-info">
+                        <span id="dbStatusTitle" class="status-title">MySQL Kontrol...</span>
+                        <span id="dbStatusSub" class="status-sub">localhost:3306/gym_db</span>
+                    </div>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="hamburger-btn" onclick="toggleSidebar(true)" aria-label="Menü">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M3 6h18M3 12h18M3 18h18"/>
+                        </svg>
+                    </button>
+                    <div>
+                        <h1 id="pageTitle" class="page-title">Genel Bakış</h1>
+                        <p id="pageSubtitle" class="page-subtitle">Üye istatistikleri, cinsiyet dağılımı ve antrenör doluluk durumu</p>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    <button class="btn btn-ghost btn-sm" onclick="refreshCurrentView()" title="Verileri Yenile">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+                            <path d="M21 3v5h-5"/>
+                        </svg>
+                        <span>Yenile</span>
+                    </button>
+                    <button id="topbarAddMemberBtn" class="btn btn-primary" onclick="openMemberModal()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="16" height="16">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span>Yeni Üye Ekle</span>
+                    </button>
+                    <button class="btn btn-ghost btn-sm" onclick="logout()" title="Çıkış Yap">
+                        <span>Çıkış</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Disconnected Warning Banner -->
+            <div id="dbAlertBanner" class="db-alert-banner hidden">
+                <div class="db-alert-content">
+                    <strong>MySQL Bağlantısı Kurulamadı:</strong>
+                    <span id="dbAlertMessage">Lütfen veritabanı şifrenizi ve bağlantı ayarlarınızı güncelleyin.</span>
+                </div>
+                <button class="btn btn-accent btn-sm" onclick="openDbModal()">Bağlantı Ayarlarını Aç</button>
+            </div>
+
+            <main class="main-content">
+                <!-- ==================== ADMIN VIEW 1: DASHBOARD ==================== -->
+                <section id="view-dashboard" class="view-section">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon orange">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="9" cy="7" r="4"/>
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Toplam Üye</span>
+                                <span id="kpiTotalMembers" class="kpi-value">0</span>
+                                <span id="kpiCampaignHint" class="kpi-hint">0 kampanyalı üyelik</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon pink">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="9" r="5"/>
+                                    <path d="M12 14v7M9 18h6"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Kadın Üye</span>
+                                <span id="kpiFemaleMembers" class="kpi-value">0</span>
+                                <span id="kpiFemalePct" class="kpi-hint">%0 oran</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon sky">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="10" cy="14" r="5"/>
+                                    <path d="M14 10l6-6M15 4h5v5"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Erkek Üye</span>
+                                <span id="kpiMaleMembers" class="kpi-value">0</span>
+                                <span id="kpiMalePct" class="kpi-hint">%0 oran</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon green">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Toplam Antrenör</span>
+                                <span id="kpiTotalTrainers" class="kpi-value">0</span>
+                                <span id="kpiTrainerBreakdown" class="kpi-hint">0 Kadın / 0 Erkek</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon amber">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    <path d="M12 7v5l3 2"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Yakında Bitecek</span>
+                                <span id="kpiExpiringSoon" class="kpi-value">0</span>
+                                <span id="kpiExpiredHint" class="kpi-hint">14 gün içinde biten</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon purple">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                                    <path d="M2 10h20"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Üyelik Geliri</span>
+                                <span id="kpiTotalRevenue" class="kpi-value">₺0</span>
+                                <span class="kpi-hint">Kampanya sonrası net tutar</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Kadın / Erkek Üye Dağılımı</h3>
+                                    <p class="panel-desc">Cinsiyet bazlı üyelik dengesi</p>
+                                </div>
+                                <button class="btn btn-ghost btn-xs" onclick="switchView('members')">Üyelere Git</button>
+                            </div>
+                            <div class="gender-visual">
+                                <div class="stacked-bar">
+                                    <div id="barFemale" class="stacked-segment female" style="width: 50%"></div>
+                                    <div id="barMale" class="stacked-segment male" style="width: 50%"></div>
+                                </div>
+                                <div class="gender-legend">
+                                    <div class="legend-item">
+                                        <span class="legend-dot female"></span>
+                                        <div>
+                                            <strong id="legendFemaleCount">0 Kadın Üye</strong>
+                                            <span id="legendFemalePct">%0</span>
+                                        </div>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-dot male"></span>
+                                        <div>
+                                            <strong id="legendMaleCount">0 Erkek Üye</strong>
+                                            <span id="legendMalePct">%0</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="divider"></div>
+                            <div class="panel-subhead">
+                                <h4>VKİ (BMI) Kategorisi Dağılımı</h4>
+                            </div>
+                            <div id="bmiDistributionBars" class="bmi-bars"></div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Antrenör Doluluk Oranları</h3>
+                                    <p class="panel-desc">Deneyim rozetleri ve otomatik atama iş yükü dengesi</p>
+                                </div>
+                                <button class="btn btn-ghost btn-xs" onclick="switchView('trainers')">Tümünü Gör</button>
+                            </div>
+                            <div id="dashboardTrainerBars" class="trainer-occupancy-list"></div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Yakında Bitecek & Süresi Dolmuş Üyelikler</h3>
+                                <p class="panel-desc">Gerçek takvim gününe göre otomatik hesaplanan kalan süreler (14 gün ve altı)</p>
+                            </div>
+                        </div>
+                        <div id="expiringMembersList" class="expiring-list"></div>
+                    </div>
+                </section>
+
+                <!-- ==================== ADMIN VIEW 2: MEMBERS ==================== -->
+                <section id="view-members" class="view-section">
+                    <div class="pricing-strip" id="pricingStrip"></div>
+
+                    <div class="toolbar">
+                        <div class="filter-group">
+                            <div class="filter-tabs" id="memberGenderTabs">
+                                <button class="filter-tab active" data-gender="ALL" onclick="setMemberGenderFilter('ALL')">
+                                    Tümü <span id="tabCountAll" class="tab-count">0</span>
+                                </button>
+                                <button class="filter-tab female-tab" data-gender="KADIN" onclick="setMemberGenderFilter('KADIN')">
+                                    Kadın Üyeler <span id="tabCountFemale" class="tab-count">0</span>
+                                </button>
+                                <button class="filter-tab male-tab" data-gender="ERKEK" onclick="setMemberGenderFilter('ERKEK')">
+                                    Erkek Üyeler <span id="tabCountMale" class="tab-count">0</span>
+                                </button>
+                            </div>
+                            <div class="filter-tabs" id="memberPaymentTabs">
+                                <button class="filter-tab active" data-payment="ALL" onclick="setMemberPaymentFilter('ALL')">
+                                    Tüm Ödemeler
+                                </button>
+                                <button class="filter-tab cash-tab" data-payment="CASH" onclick="setMemberPaymentFilter('CASH')">
+                                    💵 Nakit
+                                </button>
+                                <button class="filter-tab card-tab" data-payment="CARD" onclick="setMemberPaymentFilter('CARD')">
+                                    💳 Kredi Kartı
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="toolbar-right">
+                            <div class="search-box">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path d="M21 21l-4.35-4.35"/>
+                                </svg>
+                                <input type="text" id="memberSearchInput" placeholder="İsim, telefon veya antrenör ara..." oninput="handleMemberSearch()">
+                            </div>
+                            <button class="btn btn-primary" onclick="openMemberModal()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="16" height="16">
+                                    <path d="M12 5v14M5 12h14"/>
+                                </svg>
+                                <span>Yeni Üye Ekle</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="panel table-panel">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Üye Bilgisi</th>
+                                        <th>Cinsiyet</th>
+                                        <th>Ölçü & VKİ (BMI)</th>
+                                        <th>Paket & Ücret</th>
+                                        <th>Ödeme Türü</th>
+                                        <th>Kalan Süre (Canlı)</th>
+                                        <th>Atanan Antrenör</th>
+                                        <th class="text-right">İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="membersTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div id="membersEmptyState" class="empty-state hidden">
+                            <div class="empty-icon">🏋️</div>
+                            <h4>Kayıtlı üye bulunamadı</h4>
+                            <p>Yeni üye eklediğinizde kampanya/ücret hesaplanır, otomatik antrenör atanır ve VKİ kategorisine göre antrenman programı oluşturulur.</p>
+                            <button class="btn btn-primary" onclick="openMemberModal()">+ İlk Üyeyi Ekle</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== ADMIN VIEW 3: TRAINERS ==================== -->
+                <section id="view-trainers" class="view-section">
+                    <div class="toolbar">
+                        <div class="filter-tabs" id="trainerGenderTabs">
+                            <button class="filter-tab active" data-gender="ALL" onclick="setTrainerGenderFilter('ALL')">Tümü</button>
+                            <button class="filter-tab female-tab" data-gender="KADIN" onclick="setTrainerGenderFilter('KADIN')">Kadın Antrenörler</button>
+                            <button class="filter-tab male-tab" data-gender="ERKEK" onclick="setTrainerGenderFilter('ERKEK')">Erkek Antrenörler</button>
+                        </div>
+                        <div class="toolbar-right">
+                            <button class="btn btn-primary" onclick="openTrainerModal()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="16" height="16">
+                                    <path d="M12 5v14M5 12h14"/>
+                                </svg>
+                                <span>Yeni Antrenör Ekle</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="trainersGrid" class="trainers-grid"></div>
+                </section>
+
+                <!-- ==================== ADMIN VIEW 4: PAYMENTS / CASH DESK ==================== -->
+                <section id="view-payments" class="view-section">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon purple">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="1" x2="12" y2="23"/>
+                                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Toplam Gelir (TL)</span>
+                                <span id="payKpiTotal" class="kpi-value">₺0</span>
+                                <span id="payKpiTotalHint" class="kpi-hint">0 ödeme işlemi</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon green">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="2" y="6" width="20" height="12" rx="2"/>
+                                    <circle cx="12" cy="12" r="2.5"/>
+                                    <path d="M6 12h.01M18 12h.01"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Nakit Kasa Toplamı (TL)</span>
+                                <span id="payKpiCash" class="kpi-value">₺0</span>
+                                <span id="payKpiCashHint" class="kpi-hint">0 nakit işlem</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon sky">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                                    <path d="M2 10h20"/>
+                                    <path d="M6 15h4"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Kartlı Tahsilat Toplamı (TL)</span>
+                                <span id="payKpiCard" class="kpi-value">₺0</span>
+                                <span id="payKpiCardHint" class="kpi-hint">0 kartlı işlem</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="toolbar">
+                        <div class="filter-tabs" id="paymentsMethodTabs">
+                            <button class="filter-tab active" data-method="ALL" onclick="setPaymentsMethodFilter('ALL')">
+                                Tümü <span id="payTabAllCount" class="tab-count">0</span>
+                            </button>
+                            <button class="filter-tab cash-tab" data-method="CASH" onclick="setPaymentsMethodFilter('CASH')">
+                                💵 Nakit <span id="payTabCashCount" class="tab-count">0</span>
+                            </button>
+                            <button class="filter-tab card-tab" data-method="CARD" onclick="setPaymentsMethodFilter('CARD')">
+                                💳 Kredi Kartı <span id="payTabCardCount" class="tab-count">0</span>
+                            </button>
+                        </div>
+
+                        <div class="toolbar-right">
+                            <div class="search-box">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path d="M21 21l-4.35-4.35"/>
+                                </svg>
+                                <input type="text" id="paymentsSearchInput" placeholder="Üye adı veya paket ara..." oninput="renderPaymentsTable()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel table-panel">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Üye Adı</th>
+                                        <th>Seçilen Paket</th>
+                                        <th>İşlem Türü</th>
+                                        <th>Tutar</th>
+                                        <th>Ödeme Yöntemi</th>
+                                        <th>Tarih ve Saat</th>
+                                        <th class="text-right">İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="paymentsTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div id="paymentsEmptyState" class="empty-state hidden">
+                            <div class="empty-icon">💳</div>
+                            <h4>Henüz ödeme kaydı bulunmuyor</h4>
+                            <p>Yeni üye kaydı veya paket yükseltme/düşürme işlemleri gerçekleştirildiğinde burada otomatik listelenecektir.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== ADMIN VIEW 5: LOGIN LOGS ==================== -->
+                <section id="view-login-logs" class="view-section">
+                    <div class="toolbar">
+                        <div class="filter-tabs" id="loginLogsRoleTabs">
+                            <button class="filter-tab active" data-role="ALL" onclick="setLoginLogsRoleFilter('ALL')">
+                                Tümü <span id="logTabAllCount" class="tab-count">0</span>
+                            </button>
+                            <button class="filter-tab member-role-tab" data-role="MEMBER" onclick="setLoginLogsRoleFilter('MEMBER')">
+                                🏋️ Üyeler <span id="logTabMemberCount" class="tab-count">0</span>
+                            </button>
+                            <button class="filter-tab trainer-role-tab" data-role="TRAINER" onclick="setLoginLogsRoleFilter('TRAINER')">
+                                🏅 Antrenörler <span id="logTabTrainerCount" class="tab-count">0</span>
+                            </button>
+                        </div>
+
+                        <div class="toolbar-right">
+                            <div class="search-box">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path d="M21 21l-4.35-4.35"/>
+                                </svg>
+                                <input type="text" id="loginLogsSearchInput" placeholder="Ad soyad ara..." oninput="renderLoginLogsTable()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel table-panel">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Ad Soyad</th>
+                                        <th>Rol</th>
+                                        <th>Giriş Tarihi ve Saati</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="loginLogsTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div id="loginLogsEmptyState" class="empty-state hidden">
+                            <div class="empty-icon">🔐</div>
+                            <h4>Henüz giriş kaydı bulunmuyor</h4>
+                            <p>Üyeler veya antrenörler sisteme giriş yaptığında giriş tarih ve saatleri en yeniden en eskiye doğru burada listelenir.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== SHARED VIEW: WORKOUT PROGRAMS ==================== -->
+                <section id="view-programs" class="view-section">
+                    <div class="programs-intro">
+                        <div>
+                            <h2>Antrenman Programı Kütüphanesi</h2>
+                            <p>VKİ (BMI) kategorilerine göre hazır şablonları inceleyebilir; antrenörseniz kendi özel programlarınızı oluşturup sporcularınıza atayabilirsiniz.</p>
+                        </div>
+                        <div id="programsTrainerActions" class="hidden">
+                            <button class="btn btn-primary" onclick="openTrainerProgramEditor({ mode: 'create-template' })">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="16" height="16">
+                                    <path d="M12 5v14M5 12h14"/>
+                                </svg>
+                                <span>Yeni Program Oluştur</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="trainerCustomProgramsWrap" class="trainer-custom-prog-wrap hidden"></div>
+                    <div id="programTabs" class="program-tabs"></div>
+                    <div id="programDetailContainer" class="program-showcase"></div>
+                </section>
+
+                <!-- ==================== ADMIN VIEW 5: DATABASE SETTINGS ==================== -->
+                <section id="view-database" class="view-section">
+                    <div class="db-settings-layout">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>MySQL Veritabanı Bağlantı Ayarları</h3>
+                                    <p class="panel-desc">Saf JDBC (mysql-connector-j) bağlantı bilgilerini test edin veya güncelleyin</p>
+                                </div>
+                                <span id="dbPageBadge" class="badge badge-neutral">Kontrol Ediliyor...</span>
+                            </div>
+                            <div id="dbErrorDetailBox" class="error-callout hidden"></div>
+                            <form id="dbSettingsForm" class="form-grid" onsubmit="saveDbSettings(event, 'page')">
+                                <div class="form-group">
+                                    <label for="dbHost">MySQL Host</label>
+                                    <input type="text" id="dbHost" value="localhost" required placeholder="localhost">
+                                </div>
+                                <div class="form-group">
+                                    <label for="dbPort">Port</label>
+                                    <input type="number" id="dbPort" value="3306" required min="1" max="65535">
+                                </div>
+                                <div class="form-group">
+                                    <label for="dbName">Veritabanı Adı</label>
+                                    <input type="text" id="dbName" value="gym_db" required placeholder="gym_db">
+                                </div>
+                                <div class="form-group">
+                                    <label for="dbUsername">Kullanıcı Adı</label>
+                                    <input type="text" id="dbUsername" value="root" required placeholder="root">
+                                </div>
+                                <div class="form-group full-width">
+                                    <label for="dbPassword">MySQL Şifresi</label>
+                                    <div class="password-field">
+                                        <input type="password" id="dbPassword" placeholder="MySQL şifrenizi girin">
+                                        <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility('dbPassword')">Göster</button>
+                                    </div>
+                                </div>
+                                <div class="form-group full-width">
+                                    <label>Aktif JDBC Bağlantı Adresi</label>
+                                    <code id="currentJdbcUrl" class="jdbc-url-box">jdbc:mysql://localhost:3306/gym_db...</code>
+                                </div>
+                                <div class="form-actions full-width">
+                                    <button type="button" class="btn btn-secondary" onclick="testDbSettings('page')">Bağlantıyı Test Et</button>
+                                    <button type="submit" class="btn btn-primary">Kaydet ve Bağlan</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="panel db-info-card">
+                            <h3>Otomatik Kurulum & Çoklu Rol Güvenliği</h3>
+                            <ul class="info-checklist">
+                                <li>Yönetici varsayılan hesabı: <code>admin</code> / <code>admin123</code></li>
+                                <li>Antrenör ve Üyeler kayıtlı <strong>telefon numaraları</strong> ve şifreleri (varsayılan <code>123456</code>) ile kendi özel portallarına giriş yapar.</li>
+                                <li>Gerçek takvim gününe göre (<code>Europe/Istanbul</code>) kalan üyelik günleri her gün otomatik azalır.</li>
+                                <li><code>src/main/resources/application.properties</code> dosyasından da MySQL bilgilerini kalıcı düzenleyebilirsiniz.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TRAINER PORTAL VIEW 1: DASHBOARD ==================== -->
+                <section id="view-trainer-dashboard" class="view-section">
+                    <div id="trainerHeroCard" class="panel portal-hero-card"></div>
+
+                    <div class="kpi-grid" style="margin-top:20px;">
+                        <div class="kpi-card">
+                            <div class="kpi-icon orange">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="9" cy="7" r="4"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Atanmış Sporcularım</span>
+                                <span id="tpTotalMembers" class="kpi-value">0</span>
+                                <span id="tpCapacityHint" class="kpi-hint">0 / 12 kapasite</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon pink">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="9" r="5"/>
+                                    <path d="M12 14v7M9 18h6"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Kadın / Erkek Dağılımı</span>
+                                <span id="tpGenderSplit" class="kpi-value">0 / 0</span>
+                                <span class="kpi-hint">Kadın • Erkek sporcu</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon amber">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    <path d="M12 7v5l3 2"/>
+                                </svg>
+                            </div>
+                            <div class="kpi-body">
+                                <span class="kpi-label">Süresi Yaklaşan Sporcu</span>
+                                <span id="tpExpiringCount" class="kpi-value">0</span>
+                                <span class="kpi-hint">14 gün içi / süresi dolan</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Sporcularıma Hızlı Bakış</h3>
+                                <p class="panel-desc">Size atanmış aktif üyeler, VKİ durumları ve son notlarınız</p>
+                            </div>
+                            <button class="btn btn-primary btn-sm" onclick="switchView('trainer-members')">Tüm Sporcularımı Yönet</button>
+                        </div>
+                        <div id="tpQuickMembersList" class="expiring-list"></div>
+                    </div>
+                </section>
+
+                <!-- ==================== TRAINER PORTAL VIEW 2: MY MEMBERS ==================== -->
+                <section id="view-trainer-members" class="view-section">
+                    <div class="toolbar">
+                        <div class="filter-tabs" id="tpGenderTabs">
+                            <button class="filter-tab active" data-gender="ALL" onclick="setTpGenderFilter('ALL')">Tümü</button>
+                            <button class="filter-tab female-tab" data-gender="KADIN" onclick="setTpGenderFilter('KADIN')">Kadın</button>
+                            <button class="filter-tab male-tab" data-gender="ERKEK" onclick="setTpGenderFilter('ERKEK')">Erkek</button>
+                        </div>
+                        <div class="toolbar-right">
+                            <div class="search-box">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path d="M21 21l-4.35-4.35"/>
+                                </svg>
+                                <input type="text" id="tpSearchInput" placeholder="Sporcu adı veya telefon ara..." oninput="renderTrainerMembersTable()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel table-panel">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Sporcu</th>
+                                        <th>Ölçü & VKİ</th>
+                                        <th>Kalan Süre</th>
+                                        <th>Antrenör Notunuz</th>
+                                        <th class="text-right">İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tpMembersTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div id="tpMembersEmpty" class="empty-state hidden">
+                            <div class="empty-icon">🏅</div>
+                            <h4>Henüz size atanmış sporcu yok</h4>
+                            <p>Yeni üyeler kaydedildiğinde sistem otomatik iş yükü dengelemesiyle size sporcu atayacaktır.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TRAINER PORTAL VIEW 3: PROFILE & PASSWORD ==================== -->
+                <section id="view-trainer-profile" class="view-section">
+                    <div class="dashboard-grid">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Antrenör Profil Bilgilerim</h3>
+                                    <p class="panel-desc">Fotoğrafınızı, telefonunuzu ve uzmanlık alanınızı güncelleyin</p>
+                                </div>
+                            </div>
+                            <form id="tpProfileForm" onsubmit="submitTrainerOwnProfile(event)">
+                                <input type="hidden" id="tpPhotoData">
+                                <div class="photo-upload-row">
+                                    <div id="tpPhotoPreview" class="photo-preview-circle"><span>AN</span></div>
+                                    <div class="photo-upload-info">
+                                        <span class="photo-upload-title">Profil Fotoğrafım</span>
+                                        <span class="photo-upload-hint">Üyelerinizin ekranında görünen fotoğrafınız</span>
+                                        <div class="photo-upload-actions">
+                                            <input type="file" id="tpPhotoFile" accept="image/*" class="hidden" onchange="handlePortalPhotoSelected(event, 'tp')">
+                                            <button type="button" class="btn btn-secondary btn-xs" onclick="document.getElementById('tpPhotoFile').click()">Fotoğraf Seç</button>
+                                            <button type="button" id="tpPhotoRemoveBtn" class="btn btn-ghost btn-xs hidden" onclick="clearPortalPhoto('tp')">Kaldır</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group full-width">
+                                        <label for="tpPhone">Telefon Numarası *</label>
+                                        <input type="tel" id="tpPhone" required>
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label for="tpSpecialty">Uzmanlık Alanı *</label>
+                                        <input type="text" id="tpSpecialty" required>
+                                    </div>
+                                    <div class="form-actions full-width">
+                                        <button type="submit" class="btn btn-primary">Profili Güncelle</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Giriş Şifremi Değiştir</h3>
+                                    <p class="panel-desc">Antrenör portalı giriş şifrenizi güvenle güncelleyin</p>
+                                </div>
+                            </div>
+                            <form id="tpPasswordForm" onsubmit="submitChangePassword(event, 'tp')">
+                                <div class="form-grid">
+                                    <div class="form-group full-width">
+                                        <label for="tpCurrentPass">Mevcut Şifre</label>
+                                        <input type="password" id="tpCurrentPass" required placeholder="Mevcut şifreniz">
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label for="tpNewPass">Yeni Şifre (en az 4 karakter)</label>
+                                        <input type="password" id="tpNewPass" required minlength="4" placeholder="Yeni şifreniz">
+                                    </div>
+                                    <div class="form-actions full-width">
+                                        <button type="submit" class="btn btn-secondary">Şifreyi Güncelle</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== MEMBER PORTAL VIEW 1: OVERVIEW ==================== -->
+                <section id="view-member-overview" class="view-section">
+                    <div id="mpHeroSection" class="panel portal-hero-card"></div>
+
+                    <div class="dashboard-grid" style="margin-top:20px;">
+                        <div class="panel" id="mpCountdownCard"></div>
+                        <div class="panel" id="mpTrainerCard"></div>
+                    </div>
+
+                    <div id="mpTrainerNoteBox" class="panel hidden" style="margin-top:4px;"></div>
+                </section>
+
+                <!-- ==================== MEMBER PORTAL VIEW 2: MY PROGRAM ==================== -->
+                <section id="view-member-program" class="view-section">
+                    <div id="mpProgramContent" class="panel"></div>
+                </section>
+
+                <!-- ==================== MEMBER PORTAL VIEW 2.5: CHANGE TRAINER ==================== -->
+                <section id="view-member-trainers" class="view-section">
+                    <div class="programs-intro">
+                        <div>
+                            <h2>Antrenör Seçimi & Değişikliği</h2>
+                            <p>Uzmanlık alanlarını, deneyim seviyelerini ve müsaitlik durumlarını inceleyerek dilediğiniz zaman antrenörünüzü değiştirebilirsiniz.</p>
+                        </div>
+                    </div>
+
+                    <div id="mpCurrentTrainerBanner" class="panel mp-current-trainer-banner" style="margin-bottom:20px;"></div>
+
+                    <div class="toolbar">
+                        <div class="filter-tabs" id="mpTrainerGenderTabs">
+                            <button class="filter-tab active" data-gender="ALL" onclick="setMpTrainerGenderFilter('ALL')">Tümü</button>
+                            <button class="filter-tab female-tab" data-gender="KADIN" onclick="setMpTrainerGenderFilter('KADIN')">Kadın Antrenörler</button>
+                            <button class="filter-tab male-tab" data-gender="ERKEK" onclick="setMpTrainerGenderFilter('ERKEK')">Erkek Antrenörler</button>
+                        </div>
+                        <div class="toolbar-right">
+                            <div class="search-box">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path d="M21 21l-4.35-4.35"/>
+                                </svg>
+                                <input type="text" id="mpTrainerSearchInput" placeholder="Antrenör adı veya uzmanlık ara..." oninput="renderMemberTrainersGrid()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="mpTrainersGrid" class="trainers-grid"></div>
+                </section>
+
+                <!-- ==================== MEMBER PORTAL VIEW 3: MY MEASUREMENTS & PROFILE ==================== -->
+                <section id="view-member-profile" class="view-section">
+                    <div class="dashboard-grid">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Ölçümlerim & Profil Bilgilerim</h3>
+                                    <p class="panel-desc">Boy veya kilonuzu güncellediğinizde VKİ ve antrenman programınız otomatik yenilenir</p>
+                                </div>
+                            </div>
+                            <form id="mpProfileForm" onsubmit="submitMemberOwnProfile(event)">
+                                <input type="hidden" id="mpPhotoData">
+                                <div class="photo-upload-row">
+                                    <div id="mpPhotoPreview" class="photo-preview-circle"><span>ÜY</span></div>
+                                    <div class="photo-upload-info">
+                                        <span class="photo-upload-title">Profil Fotoğrafım</span>
+                                        <span class="photo-upload-hint">JPG, PNG veya WebP — otomatik optimize edilir</span>
+                                        <div class="photo-upload-actions">
+                                            <input type="file" id="mpPhotoFile" accept="image/*" class="hidden" onchange="handlePortalPhotoSelected(event, 'mp')">
+                                            <button type="button" class="btn btn-secondary btn-xs" onclick="document.getElementById('mpPhotoFile').click()">Fotoğraf Seç</button>
+                                            <button type="button" id="mpPhotoRemoveBtn" class="btn btn-ghost btn-xs hidden" onclick="clearPortalPhoto('mp')">Kaldır</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group full-width">
+                                        <label for="mpPhone">Telefon Numarası *</label>
+                                        <input type="tel" id="mpPhone" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="mpHeightCm">Boy (cm) *</label>
+                                        <input type="number" id="mpHeightCm" required min="100" max="250" step="0.5">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="mpWeightKg">Kilo (kg) *</label>
+                                        <input type="number" id="mpWeightKg" required min="30" max="300" step="0.1">
+                                    </div>
+                                    <div class="form-actions full-width">
+                                        <button type="submit" class="btn btn-primary">Ölçümleri & Profili Kaydet</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Giriş Şifremi Değiştir</h3>
+                                    <p class="panel-desc">Üye portalı giriş şifrenizi güncelleyin</p>
+                                </div>
+                            </div>
+                            <form id="mpPasswordForm" onsubmit="submitChangePassword(event, 'mp')">
+                                <div class="form-grid">
+                                    <div class="form-group full-width">
+                                        <label for="mpCurrentPass">Mevcut Şifre</label>
+                                        <input type="password" id="mpCurrentPass" required placeholder="Mevcut şifreniz">
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label for="mpNewPass">Yeni Şifre (en az 4 karakter)</label>
+                                        <input type="password" id="mpNewPass" required minlength="4" placeholder="Yeni şifreniz">
+                                    </div>
+                                    <div class="form-actions full-width">
+                                        <button type="submit" class="btn btn-secondary">Şifreyi Güncelle</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== MEMBER PORTAL VIEW 4: PACKAGES & CAMPAIGNS ==================== -->
+                <section id="view-member-campaigns" class="view-section">
+                    <div class="programs-intro">
+                        <div>
+                            <h2>Üyelik Paketleri & Kampanyalar</h2>
+                            <p>Mevcut aktif paketinizi inceleyin; dilediğiniz zaman tek tıkla paketinizi yükseltebilir veya düşürebilirsiniz.</p>
+                        </div>
+                    </div>
+
+                    <div id="mpActivePackageBanner" class="panel active-package-banner" style="margin-bottom:22px;"></div>
+
+                    <div class="section-heading-row">
+                        <h3>Standart Üyelik Paketleri</h3>
+                        <span class="cell-sub">Tüm saatlerde sınırsız salon kullanımı</span>
+                    </div>
+                    <div id="mpBasePricesGrid" class="packages-grid" style="margin-bottom:26px;"></div>
+
+                    <div class="section-heading-row">
+                        <h3>Avantajlı Kampanya Paketleri</h3>
+                        <span class="cell-sub">Hediye aylar ve indirimli özel tarifeler</span>
+                    </div>
+                    <div id="mpCampaignsGrid" class="trainers-grid"></div>
+                </section>
+            </main>
+            <footer class="app-footer">© 2026-2027 Tüm telif hakları saklıdır.</footer>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 1: ADD / EDIT MEMBER (ADMIN + SELF-REGISTER) ==================== -->
+    <div id="memberModal" class="modal-overlay">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <div>
+                    <h2 id="memberModalTitle">Yeni Üye Ekle</h2>
+                    <p id="memberModalSubtitle" class="modal-subtitle">Profil fotoğrafı, kampanya/ücret, VKİ programı ve otomatik antrenör ataması tek ekranda.</p>
+                </div>
+                <button class="modal-close" onclick="closeModal('memberModal')">&times;</button>
+            </div>
+            <form id="memberForm" onsubmit="submitMemberForm(event)" novalidate>
+                <input type="hidden" id="memberId">
+                <input type="hidden" id="mPhotoData">
+                <input type="hidden" id="mSelfRegisterMode" value="false">
+                <div class="modal-body">
+                    <div class="photo-upload-row">
+                        <div id="mPhotoPreview" class="photo-preview-circle"><span>ÜY</span></div>
+                        <div class="photo-upload-info">
+                            <span class="photo-upload-title">Üye Profil Fotoğrafı (Opsiyonel)</span>
+                            <span class="photo-upload-hint">JPG, PNG veya WebP — otomatik 256×256 kare boyuta optimize edilir.</span>
+                            <div class="photo-upload-actions">
+                                <input type="file" id="mPhotoFile" accept="image/*" class="hidden" onchange="handlePhotoSelected(event, 'member')">
+                                <button type="button" class="btn btn-secondary btn-xs" onclick="document.getElementById('mPhotoFile').click()">Fotoğraf Seç</button>
+                                <button type="button" id="mPhotoRemoveBtn" class="btn btn-ghost btn-xs hidden" onclick="clearPhoto('member')">Kaldır</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="mFirstName">Ad *</label>
+                            <input type="text" id="mFirstName" required placeholder="Örn: Ahmet" oninput="updatePhotoInitials('member')">
+                        </div>
+                        <div class="form-group">
+                            <label for="mLastName">Soyad *</label>
+                            <input type="text" id="mLastName" required placeholder="Örn: Yıldız" oninput="updatePhotoInitials('member')">
+                        </div>
+                        <div class="form-group">
+                            <label for="mGender">Cinsiyet *</label>
+                            <select id="mGender" required onchange="updateMemberPreview()">
+                                <option value="KADIN">Kadın</option>
+                                <option value="ERKEK">Erkek</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="mBirthDate">Doğum Tarihi *</label>
+                            <input type="date" id="mBirthDate" required onchange="updateMemberPreview()">
+                        </div>
+                        <div class="form-group">
+                            <label for="mPhone">Telefon (Giriş için kullanılır) *</label>
+                            <input type="tel" id="mPhone" required placeholder="05XX XXX XX XX">
+                        </div>
+                        <div class="form-group">
+                            <label id="mPasswordLabel" for="mPassword">Üye Portal Şifresi (Opsiyonel — Varsayılan: 123456)</label>
+                            <input type="password" id="mPassword" placeholder="Boş bırakılırsa 123456 atanır">
+                        </div>
+                        <div class="form-group">
+                            <label for="mRegistrationDate">Kayıt / Başlangıç Tarihi *</label>
+                            <input type="date" id="mRegistrationDate" required onchange="updateMemberPreview()">
+                        </div>
+                        <div class="form-group">
+                            <label for="mMembershipMonths">Üyelik Süresi *</label>
+                            <select id="mMembershipMonths" required onchange="handleDurationChange()">
+                                <option value="1">1 Ay — ₺1.500</option>
+                                <option value="3" selected>3 Ay — ₺4.000</option>
+                                <option value="6">6 Ay — ₺7.200</option>
+                                <option value="12">12 Ay — ₺12.600</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="mCampaignCode">Kampanya / Paket Seçimi</label>
+                            <select id="mCampaignCode" onchange="handleCampaignChange()">
+                                <option value="STANDARD">Standart Üyelik</option>
+                                <option value="CAMP_3_PLUS_1">3+1 Ay Kampanyası (+1 Ay Hediye)</option>
+                                <option value="CAMP_6_PLUS_2">6+2 Ay Kampanyası (+2 Ay Hediye)</option>
+                                <option value="STUDENT">Öğrenci Paketi (%25 İndirim)</option>
+                                <option value="STUDENT_3_PLUS_1">Öğrenci 3+1 Süper Paket (%25 + 1 Ay)</option>
+                                <option value="EARLY_BIRD">Gündüz Paketi (%15 İndirim)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="trainerPrefGroup">
+                            <label for="mTrainerPreference">Otomatik Antrenör Tercihi</label>
+                            <select id="mTrainerPreference">
+                                <option value="SAME_GENDER">Aynı Cinsiyet Antrenör (Önerilen)</option>
+                                <option value="ANY">Fark Etmez (En Müsait Antrenör)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="paymentMethodGroup">
+                            <label for="mPaymentMethod">Ödeme Yöntemi *</label>
+                            <select id="mPaymentMethod" onchange="handleMemberPaymentMethodChange()">
+                                <option value="CASH">💵 Nakit Ödeme</option>
+                                <option value="CARD">💳 Kredi / Banka Kartı</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width" id="memberPaymentHintWrap">
+                            <div id="memberPaymentHintBox" class="member-payment-hint cash-hint">
+                                💵 Nakit ödeme seçildi.
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="mHeightCm">Boy (cm) *</label>
+                            <input type="number" id="mHeightCm" required min="100" max="250" step="0.5" placeholder="175" oninput="updateMemberPreview()">
+                        </div>
+                        <div class="form-group">
+                            <label for="mWeightKg">Kilo (kg) *</label>
+                            <input type="number" id="mWeightKg" required min="30" max="300" step="0.1" placeholder="72" oninput="updateMemberPreview()">
+                        </div>
+
+                        <div class="form-group full-width hidden" id="manualTrainerGroup">
+                            <label for="mTrainerId">Atanan Antrenör (Manuel Değiştirilebilir)</label>
+                            <div class="trainer-edit-row">
+                                <select id="mTrainerId"></select>
+                                <label class="checkbox-inline">
+                                    <input type="checkbox" id="mAutoReassign" onchange="toggleManualTrainerSelect()">
+                                    <span>Otomatik yeniden ata</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="memberLivePreview" class="live-preview-box">
+                        <div class="preview-metric">
+                            <span class="preview-label">Hesaplanan VKİ (BMI)</span>
+                            <div class="preview-bmi-row">
+                                <strong id="previewBmiValue">--</strong>
+                                <span id="previewBmiBadge" class="badge badge-neutral">Boy & kilo girin</span>
+                            </div>
+                            <span id="previewProgramName" class="preview-program">Önerilen program otomatik seçilir</span>
+                        </div>
+                        <div class="preview-metric">
+                            <span class="preview-label">Üyelik Süresi & Bitiş</span>
+                            <strong id="previewDurationSummary">3 Ay</strong>
+                            <span id="previewExpDate" class="preview-sub-detail">--</span>
+                        </div>
+                        <div class="preview-metric preview-price-box">
+                            <span class="preview-label">Ödenecek Ücret</span>
+                            <div class="price-display">
+                                <span id="previewBasePrice" class="price-strike hidden">₺4.000</span>
+                                <strong id="previewFinalPrice" class="price-final">₺4.000</strong>
+                            </div>
+                            <span id="previewDiscountNote" class="preview-sub-detail">Standart tarife</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('memberModal')">İptal</button>
+                    <button type="submit" id="memberSubmitBtn" class="btn btn-primary">Üyeyi Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: ADD / EDIT TRAINER (ADMIN) ==================== -->
+    <div id="trainerModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <h2 id="trainerModalTitle">Yeni Antrenör Ekle</h2>
+                    <p class="modal-subtitle">Deneyim süresine göre otomatik rozet atanır; profil fotoğrafı ve giriş şifresi belirleyebilirsiniz.</p>
+                </div>
+                <button class="modal-close" onclick="closeModal('trainerModal')">&times;</button>
+            </div>
+            <form id="trainerForm" onsubmit="submitTrainerForm(event)" novalidate>
+                <input type="hidden" id="trainerId">
+                <input type="hidden" id="tPhotoData">
+                <div class="modal-body">
+                    <div class="photo-upload-row">
+                        <div id="tPhotoPreview" class="photo-preview-circle"><span>AN</span></div>
+                        <div class="photo-upload-info">
+                            <span class="photo-upload-title">Antrenör Profil Fotoğrafı (Opsiyonel)</span>
+                            <span class="photo-upload-hint">Antrenör kartlarında ve üye eşleştirmelerinde görünür.</span>
+                            <div class="photo-upload-actions">
+                                <input type="file" id="tPhotoFile" accept="image/*" class="hidden" onchange="handlePhotoSelected(event, 'trainer')">
+                                <button type="button" class="btn btn-secondary btn-xs" onclick="document.getElementById('tPhotoFile').click()">Fotoğraf Seç</button>
+                                <button type="button" id="tPhotoRemoveBtn" class="btn btn-ghost btn-xs hidden" onclick="clearPhoto('trainer')">Kaldır</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="tFirstName">Ad *</label>
+                            <input type="text" id="tFirstName" required placeholder="Örn: Deniz" oninput="updatePhotoInitials('trainer')">
+                        </div>
+                        <div class="form-group">
+                            <label for="tLastName">Soyad *</label>
+                            <input type="text" id="tLastName" required placeholder="Örn: Aydın" oninput="updatePhotoInitials('trainer')">
+                        </div>
+                        <div class="form-group">
+                            <label for="tGender">Cinsiyet *</label>
+                            <select id="tGender" required>
+                                <option value="KADIN">Kadın</option>
+                                <option value="ERKEK">Erkek</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="tBirthDate">Doğum Tarihi *</label>
+                            <input type="date" id="tBirthDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="tPhone">Telefon (Giriş için) *</label>
+                            <input type="tel" id="tPhone" required placeholder="05XX XXX XX XX">
+                        </div>
+                        <div class="form-group">
+                            <label for="tPassword">Portal Şifresi (Opsiyonel)</label>
+                            <input type="password" id="tPassword" placeholder="Boşsa 123456">
+                        </div>
+                        <div class="form-group">
+                            <label for="tMaxCapacity">Maksimum Üye Kapasitesi *</label>
+                            <input type="number" id="tMaxCapacity" required min="1" max="200" value="12">
+                        </div>
+                        <div class="form-group">
+                            <label for="tExperienceYears">Deneyim Süresi (Yıl) *</label>
+                            <input type="number" id="tExperienceYears" required min="0" max="60" value="3" oninput="updateTrainerExperiencePreview()">
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Kazanılacak Deneyim Rozeti</label>
+                            <div id="tExperienceBadgePreview" class="exp-badge-preview">
+                                <span class="badge exp-experienced">🏅 Deneyimli (3 Yıl)</span>
+                            </div>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="tSpecialty">Uzmanlık Alanı *</label>
+                            <input type="text" id="tSpecialty" list="specialtySuggestions" required placeholder="Örn: Hipertrofi / Kas Geliştirme">
+                            <datalist id="specialtySuggestions">
+                                <option value="Fitness & Kondisyon">
+                                <option value="Kilo Verme & Yağ Yakımı">
+                                <option value="Hipertrofi / Kas Geliştirme">
+                                <option value="Pilates & Fonksiyonel Antrenman">
+                                <option value="Fonksiyonel Antrenman & CrossFit">
+                                <option value="Postür & Mobilite Uzmanı">
+                            </datalist>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('trainerModal')">İptal</button>
+                    <button type="submit" id="trainerSubmitBtn" class="btn btn-primary">Antrenörü Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: TRAINER UPDATE MEMBER MEASUREMENTS & NOTE ==================== -->
+    <div id="trainerMeasureModal" class="modal-overlay">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <div>
+                    <h2 id="tmModalTitle">Sporcu Ölçüm & Not</h2>
+                    <p class="modal-subtitle">Güncel boy/kilo girildiğinde VKİ ve program otomatik yenilenir.</p>
+                </div>
+                <button class="modal-close" onclick="closeModal('trainerMeasureModal')">&times;</button>
+            </div>
+            <form id="trainerMeasureForm" onsubmit="submitTrainerMeasurements(event)">
+                <input type="hidden" id="tmMemberId">
+                <div class="modal-body">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="tmHeightCm">Boy (cm) *</label>
+                            <input type="number" id="tmHeightCm" required min="100" max="250" step="0.5">
+                        </div>
+                        <div class="form-group">
+                            <label for="tmWeightKg">Kilo (kg) *</label>
+                            <input type="number" id="tmWeightKg" required min="30" max="300" step="0.1">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="tmNote">Sporcuya Özel Antrenör Notu</label>
+                            <textarea id="tmNote" rows="4" placeholder="Örn: Haftaya squat ağırlığını 5 kg artırabiliriz, su tüketimine dikkat!"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('trainerMeasureModal')">İptal</button>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: MEMBER PERSONALIZED PROGRAM ==================== -->
+    <div id="programModal" class="modal-overlay">
+        <div class="modal modal-xl">
+            <div class="modal-header">
+                <div class="prog-header-identity">
+                    <div id="progModalAvatar" class="avatar male">ÜY</div>
+                    <div>
+                        <h2 id="progModalTitle">Kişiselleştirilmiş Antrenman Programı</h2>
+                        <p id="progModalSubtitle" class="modal-subtitle">VKİ ve ölçüm değerlerine göre otomatik tanımlanmıştır.</p>
+                    </div>
+                </div>
+                <button class="modal-close" onclick="closeModal('programModal')">&times;</button>
+            </div>
+            <div id="progModalBody" class="modal-body"></div>
+            <div class="modal-footer">
+                <button type="button" id="progModalEditBtn" class="btn btn-primary hidden">Programı Düzenle / Yeni Oluştur</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('programModal')">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: DATABASE SETUP MODAL ==================== -->
+    <div id="dbSetupModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <h2>Veritabanı Bağlantı Ayarları</h2>
+                    <p class="modal-subtitle">MySQL bağlantısı kurulamadı. Bilgileri güncelleyip tekrar deneyin.</p>
+                </div>
+                <button class="modal-close" onclick="closeModal('dbSetupModal')">&times;</button>
+            </div>
+            <form id="dbModalForm" onsubmit="saveDbSettings(event, 'modal')">
+                <div class="modal-body">
+                    <div id="dbModalErrorBox" class="error-callout hidden"></div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="mDbHost">MySQL Host</label>
+                            <input type="text" id="mDbHost" value="localhost" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="mDbPort">Port</label>
+                            <input type="number" id="mDbPort" value="3306" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="mDbName">Veritabanı</label>
+                            <input type="text" id="mDbName" value="gym_db" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="mDbUsername">Kullanıcı Adı</label>
+                            <input type="text" id="mDbUsername" value="root" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="mDbPassword">Şifre</label>
+                            <div class="password-field">
+                                <input type="password" id="mDbPassword" placeholder="MySQL root şifreniz">
+                                <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility('mDbPassword')">Göster</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="testDbSettings('modal')">Bağlantıyı Test Et</button>
+                    <button type="submit" class="btn btn-primary">Kaydet ve Bağlan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 6: DELETE CONFIRMATION ==================== -->
+    <div id="confirmModal" class="modal-overlay">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h2 id="confirmTitle">Silme Onayı</h2>
+                <button class="modal-close" onclick="closeModal('confirmModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage" class="confirm-text">Bu kaydı silmek istediğinize emin misiniz?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('confirmModal')">Vazgeç</button>
+                <button type="button" id="confirmActionBtn" class="btn btn-danger">Evet, Sil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 7: SIMULATED PAYMENT MODAL ==================== -->
+    <div id="paymentModal" class="modal-overlay payment-modal-overlay">
+        <div class="modal payment-modal">
+            <div class="modal-header">
+                <div>
+                    <h2 id="payModalTitle">Kredi Kartı ile Ödeme</h2>
+                    <p id="payModalSubtitle" class="modal-subtitle">Kredi veya banka kartınızla ödemeyi tamamlayarak üyeliğinizi anında aktif edebilirsiniz.</p>
+                </div>
+                <button type="button" class="modal-close" id="payCloseBtn" onclick="closePaymentModal()">&times;</button>
+            </div>
+            <form id="paymentForm" onsubmit="submitSimulatedPayment(event)" novalidate>
+                <div class="modal-body" style="position:relative;">
+                    <!-- Order Summary -->
+                    <div class="payment-summary-card">
+                        <div class="payment-summary-top">
+                            <div>
+                                <span id="paySummaryTypeBadge" class="badge badge-orange">Paket Yükseltme</span>
+                                <h3 id="paySummaryPkgName" style="margin-top:6px;">6 Aylık Standart Paket</h3>
+                                <span id="paySummaryPkgMeta" class="cell-sub">6 Ay • Standart Üyelik</span>
+                            </div>
+                            <div class="payment-summary-price">
+                                <span class="cell-sub">Ödenecek Tutar</span>
+                                <strong id="paySummaryAmount">₺7.200</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Payment Form (Card Only) -->
+                    <div id="payCardSection" class="payment-card-section">
+                        <div class="virtual-card-preview">
+                            <div class="vc-top">
+                                <span class="vc-chip"></span>
+                                <span class="vc-brand">PulseFit PAY</span>
+                            </div>
+                            <div id="vcNumberPreview" class="vc-number">•••• •••• •••• ••••</div>
+                            <div class="vc-bottom">
+                                <div>
+                                    <span class="vc-label">KART SAHİBİ</span>
+                                    <strong id="vcHolderPreview">AD SOYAD</strong>
+                                </div>
+                                <div>
+                                    <span class="vc-label">SKT</span>
+                                    <strong id="vcExpiryPreview">AA/YY</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-grid" style="margin-top:14px;">
+                            <div class="form-group full-width">
+                                <label for="payCardHolder">Kart Üzerindeki İsim *</label>
+                                <input type="text" id="payCardHolder" placeholder="Örn: AHMET YILDIZ" autocomplete="cc-name" oninput="updateVirtualCardPreview()">
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="payCardNumber">16 Haneli Kart Numarası *</label>
+                                <input type="text" id="payCardNumber" inputmode="numeric" maxlength="19" placeholder="4543 1234 5678 9012" autocomplete="cc-number" oninput="formatCardNumberInput(this)">
+                            </div>
+                            <div class="form-group">
+                                <label for="payCardExpiry">Son Kullanma Tarihi (AA/YY) *</label>
+                                <input type="text" id="payCardExpiry" inputmode="numeric" maxlength="5" placeholder="08/28" autocomplete="cc-exp" oninput="formatCardExpiryInput(this)">
+                            </div>
+                            <div class="form-group">
+                                <label for="payCardCvv">CVV *</label>
+                                <input type="password" id="payCardCvv" inputmode="numeric" maxlength="4" placeholder="123" autocomplete="cc-csc" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Salon Cash Payment Warning -->
+                    <div class="salon-cash-notice">
+                        <span class="salon-cash-notice-icon">💵</span>
+                        <div>
+                            <strong>Nakit Ödeme Bilgilendirmesi</strong>
+                            <p>Online sistemde yalnızca kredi / banka kartı ile ödeme yapılabilmektedir. Nakit ödeme yapmak için lütfen spor salonumuzdan ödeme gerçekleştiriniz.</p>
+                        </div>
+                    </div>
+
+                    <!-- Processing Overlay -->
+                    <div id="payProcessingOverlay" class="payment-processing-overlay hidden">
+                        <div class="payment-spinner"></div>
+                        <h4>Ödeme işleniyor...</h4>
+                        <p>Banka onayı simüle ediliyor, lütfen bekleyin.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="payCancelBtn" class="btn btn-ghost" onclick="closePaymentModal()">İptal</button>
+                    <button type="submit" id="paySubmitBtn" class="btn btn-primary">Ödemeyi Tamamla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 8: TRAINER PROGRAM EDITOR / BUILDER ==================== -->
+    <div id="trainerProgramModal" class="modal-overlay">
+        <div class="modal modal-xl">
+            <div class="modal-header">
+                <div>
+                    <h2 id="peModalTitle">Program Düzenle / Oluştur</h2>
+                    <p id="peModalSubtitle" class="modal-subtitle">Günleri, hareketleri, set, tekrar ve dinlenme sürelerini özelleştirin.</p>
+                </div>
+                <button type="button" class="modal-close" onclick="closeModal('trainerProgramModal')">&times;</button>
+            </div>
+            <form id="trainerProgramForm" onsubmit="submitTrainerProgramEditor(event)">
+                <div class="modal-body">
+                    <!-- Quick actions bar (Student mode: Start blank / Load template / Reset to BMI) -->
+                    <div id="peQuickToolbar" class="pe-toolbar">
+                        <div class="pe-toolbar-left">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="startBlankProgramInEditor()">
+                                ✨ Sıfırdan Yeni Program
+                            </button>
+                            <div class="pe-template-loader">
+                                <select id="peTemplateSelect" onchange="loadTemplateIntoEditor(this.value)">
+                                    <option value="">📋 Şablondan Yükle...</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="button" id="peResetDefaultBtn" class="btn btn-ghost btn-sm hidden" style="color:#fca5a5;" onclick="resetStudentToDefaultProgram()">
+                            ↺ Varsayılan VKİ Programına Dön
+                        </button>
+                    </div>
+
+                    <!-- Program Metadata -->
+                    <div class="form-grid" style="margin-bottom:18px;">
+                        <div class="form-group">
+                            <label for="peProgramName">Program Adı *</label>
+                            <input type="text" id="peProgramName" required placeholder="Örn: Kişisel Hipertrofi & Kuvvet Programı">
+                        </div>
+                        <div class="form-group">
+                            <label for="peProgramDifficulty">Seviye *</label>
+                            <select id="peProgramDifficulty">
+                                <option value="Başlangıç">Başlangıç</option>
+                                <option value="Başlangıç - Orta">Başlangıç - Orta</option>
+                                <option value="Orta Seviye" selected>Orta Seviye</option>
+                                <option value="Orta - Dinamik">Orta - Dinamik</option>
+                                <option value="İleri Seviye">İleri Seviye</option>
+                                <option value="Başlangıç / Eklem Dostu">Başlangıç / Eklem Dostu</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="peProgramGoal">Program Hedefi</label>
+                            <input type="text" id="peProgramGoal" placeholder="Örn: Temiz kas kütlesi kazanımı, kuvvet artışı ve core stabilitesi">
+                        </div>
+                    </div>
+
+                    <!-- Weekly Days & Exercises Builder -->
+                    <div class="pe-section-header">
+                        <div>
+                            <h4>Haftalık Antrenman Günleri & Hareketler</h4>
+                            <span id="peSummaryText" class="cell-sub">0 gün • 0 hareket</span>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="addEditorDay()">
+                            + Gün Ekle
+                        </button>
+                    </div>
+
+                    <div id="peDaysContainer" class="pe-days-container"></div>
+
+                    <!-- Nutrition & Notes -->
+                    <div class="form-grid" style="margin-top:18px;">
+                        <div class="form-group full-width">
+                            <label for="peNutritionAdvice">🥗 Beslenme Önerisi</label>
+                            <textarea id="peNutritionAdvice" rows="3" placeholder="Örn: Günlük kilo başına 1.8 gr protein ve en az 2.5 litre su tüketin..."></textarea>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="peNotes">💡 Uygulama Notu (Opsiyonel)</label>
+                            <textarea id="peNotes" rows="2" placeholder="Örn: Her antrenman öncesi 5-8 dk dinamik ısınma yapın..."></textarea>
+                        </div>
+                    </div>
+
+                    <label id="peSaveTemplateWrap" class="checkbox-inline pe-save-template-box">
+                        <input type="checkbox" id="peSaveAsTemplate">
+                        <span>Bu programı kendi <strong>Program Kütüphaneme</strong> de şablon olarak kaydet (diğer sporculara hızlıca atamak için)</span>
+                    </label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('trainerProgramModal')">İptal</button>
+                    <button type="submit" id="peSubmitBtn" class="btn btn-primary">Programı Kaydet ve Uygula</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reusable Datalists for Program Editor -->
+    <datalist id="peFocusList">
+        <option value="Göğüs & Triceps (İtiş)">
+        <option value="Sırt & Biceps (Çekiş)">
+        <option value="Bacak & Kalça (Alt Vücut)">
+        <option value="Omuz & Karın (Core)">
+        <option value="Üst Vücut Kuvvet">
+        <option value="Alt Vücut & Kalça">
+        <option value="Tüm Vücut (Full Body)">
+        <option value="Kardiyo & Core Yağ Yakımı">
+        <option value="Aktif Dinlenme & Mobilite">
+    </datalist>
+    <datalist id="peRepsList">
+        <option value="6-8">
+        <option value="8-10">
+        <option value="10-12">
+        <option value="12-15">
+        <option value="15">
+        <option value="20">
+        <option value="12/bacak">
+        <option value="12/taraf">
+        <option value="Max">
+        <option value="30 sn">
+        <option value="45 sn">
+        <option value="60 sn">
+        <option value="15 dk">
+        <option value="20 dk">
+        <option value="30 dk">
+    </datalist>
+    <datalist id="peRestList">
+        <option value="-">
+        <option value="30 sn">
+        <option value="45 sn">
+        <option value="60 sn">
+        <option value="75 sn">
+        <option value="90 sn">
+        <option value="120 sn">
+    </datalist>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="app.js?v=2026121402"></script>
+</body>
+</html>

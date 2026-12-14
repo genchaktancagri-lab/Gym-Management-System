@@ -1,0 +1,23 @@
+# Maven build outputs
+target/
+
+# Local runtime DB credentials (contains real MySQL password)
+gym-db-config.properties
+
+# Downloaded binaries / tunnels
+tools/
+
+# Temporary / stray files
+tempCodeRunnerFile.bat
+PATH)
+*.log
+
+# IDE & OS files
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
